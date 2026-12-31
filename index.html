@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MissingNo is a Game Boy emulator that runs in your browser. Open a .gb file, play, and keep saves on this device. Nothing is uploaded.">
+  <meta name="theme-color" content="#0e0e0e">
+  <title>MissingNo — Game Boy emulator in your browser</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e0e0e'/%3E%3Crect x='4' y='4' width='10' height='10' fill='%23f2efe9'/%3E%3Crect x='18' y='4' width='10' height='10' fill='%23242424'/%3E%3Crect x='4' y='18' width='10' height='10' fill='%23242424'/%3E%3Crect x='18' y='18' width='10' height='10' fill='%23f2efe9'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-max" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 16 16"><path d="M5.5 5.5V2.5h8v8h-3M2.5 5.5h8v8h-8z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 16 16"><path d="M2.5 8h11M9.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-arrow-ne" viewBox="0 0 16 16"><path d="M4 12L12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 16 16"><path d="M8 10.5V2.5M4.5 6L8 2.5 11.5 6M2.5 10.5v3h11v-3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <header class="topbar" aria-label="MissingNo workspace">
+      <button class="brand" type="button" data-open="library" aria-label="MissingNo — open the Library window">
+        <span class="brand__mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand__name">MissingNo</span>
+        <span class="brand__role">Web / DMG</span>
+      </button>
+
+      <nav class="nav" aria-label="Windows">
+        <button class="nav__item" type="button" data-open="library"><span class="nav__num">01</span>Library</button>
+        <button class="nav__item" type="button" data-open="screen"><span class="nav__num">02</span>Screen</button>
+        <button class="nav__item" type="button" data-open="cartridge"><span class="nav__num">03</span>Cartridge</button>
+        <button class="nav__item" type="button" data-open="saves"><span class="nav__num">04</span>Saves</button>
+        <button class="nav__item" type="button" data-open="settings"><span class="nav__num">05</span>Settings</button>
+      </nav>
+
+      <button class="ghost topbar__replay" type="button" id="replay">[ Replay<span class="replay__long"> intro</span> ]</button>
+      <button class="ghost topbar__action" type="button" id="topbar-open-rom" data-open-rom>[ Open ROM ]</button>
+    </header>
+
+    <main class="stage" id="stage" aria-label="MissingNo desktop">
+
+      <!-- 01 · LIBRARY -->
+      <article class="window" data-window="library" aria-labelledby="title-library" hidden>
+        <div class="window__inner">
+          <header class="titlebar">
+            <button class="titlebar__grip" type="button" data-action="focus" aria-label="Focus the Library window">
+              <span class="titlebar__index" aria-hidden="true">01</span>
+              <span class="titlebar__title" id="title-library">Library</span>
+            </button>
+            <div class="titlebar__controls">
+              <button class="winbtn" type="button" data-action="maximize" aria-label="Maximize the Library window" title="Maximize">
+                <svg class="icon" aria-hidden="true"><use href="#i-max"/></svg>
+              </button>
+              <button class="winbtn" type="button" data-action="close" aria-label="Close the Library window" title="Close">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="window__body library">
+            <div class="library__head">
+              <div class="library__intro">
+                <p class="eyebrow">On this device · No uploads</p>
+                <h1 class="library__title">Play your cartridges<span class="library__dot" aria-hidden="true">.</span></h1>
+              </div>
+              <span class="status" id="engine-status"><span class="status__mark" aria-hidden="true"></span><span id="engine-status-text">Starting core</span></span>
+            </div>
+
+            <p class="library__lead">Open a <span class="mono">.gb</span> file or drop one anywhere on this page. Games and saves stay in this browser.</p>
+
+            <div class="library__actions">
+              <button class="btn btn--primary" type="button" data-open-rom>
+                Open ROM
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </button>
+              <button class="btn btn--secondary" type="button" id="load-test-rom">Try test ROM</button>
+            </div>
+
+            <div class="library__games">
+              <div class="section-head">
+                <h2 class="eyebrow" id="library-games-title">Saved games</h2>
+                <span class="eyebrow" id="game-count">00 games</span>
+              </div>
+
+              <div class="game-grid" id="game-grid" hidden></div>
+
+              <div class="library-empty" id="library-empty">
+                <svg class="icon library-empty__icon" aria-hidden="true"><use href="#i-upload"/></svg>
+                <p class="library-empty__title">Drop a Game Boy ROM here</p>
+                <p class="library-empty__copy">Up to 2 MB. MBC1, MBC2, MBC3 and MBC5 cartridges are supported. Opened games are listed here so you can pick them up later.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 02 · SCREEN -->
+      <article class="window" data-window="screen" aria-labelledby="title-screen" hidden>
+        <div class="window__inner">
+          <header class="titlebar">
+            <button class="titlebar__grip" type="button" data-action="focus" aria-label="Focus the Screen window">
+              <span class="titlebar__index" aria-hidden="true">02</span>
+              <span class="titlebar__title" id="title-screen">Screen</span>
+            </button>
+            <div class="titlebar__controls">
+              <button class="winbtn" type="button" data-action="maximize" aria-label="Maximize the Screen window" title="Maximize">
+                <svg class="icon" aria-hidden="true"><use href="#i-max"/></svg>
+              </button>
+              <button class="winbtn" type="button" data-action="close" aria-label="Close the Screen window" title="Close">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="window__body window__body--screen">
+            <div class="screen-viewport is-idle" id="screen-viewport">
+              <canvas class="screen__canvas" id="screen" width="160" height="144" aria-label="Game screen"></canvas>
+
+              <div class="screen-idle" id="screen-idle">
+                <div class="screen-idle__panel">
+                  <span class="chip">No cartridge</span>
+                  <p class="screen-idle__title">Nothing is running.</p>
+                  <p class="screen-idle__copy">Open a Game Boy ROM to start. The screen is 160 × 144 pixels and scales to fit this pane.</p>
+                  <button class="btn btn--primary btn--small" type="button" data-open-rom>
+                    Open ROM
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="screen-paused" id="screen-paused" hidden>
+                <div class="screen-paused__panel">
+                  <p class="eyebrow">Game paused</p>
+                  <p class="screen-paused__title" id="screen-paused-title">Paused</p>
+                  <p class="screen-paused__copy">Press P or Esc to resume.</p>
+                  <div class="screen-paused__actions">
+                    <button class="btn btn--primary btn--small" type="button" id="resume-game">Resume</button>
+                    <button class="btn btn--secondary btn--small" type="button" id="paused-save">Quick save</button>
+                    <button class="btn btn--secondary btn--small" type="button" id="paused-load">Quick load</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="screen-bar">
+              <div class="screen-bar__now">
+                <span class="status" id="play-status"><span class="status__mark" aria-hidden="true"></span><span id="play-status-text">No game</span></span>
+                <span class="screen-bar__name" id="now-playing">No cartridge loaded</span>
+              </div>
+              <div class="screen-bar__controls">
+                <button class="ghost" type="button" id="toggle-pause" disabled>[ Pause ]</button>
+                <button class="ghost" type="button" id="toggle-fast" aria-pressed="false" disabled>[ Fast-forward 4× ]</button>
+                <button class="ghost" type="button" id="reset-console" disabled>[ Reset ]</button>
+                <button class="ghost" type="button" id="toggle-fullscreen" disabled>[ Fullscreen ]</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 03 · CARTRIDGE -->
+      <article class="window" data-window="cartridge" aria-labelledby="title-cartridge" hidden>
+        <div class="window__inner">
+          <header class="titlebar">
+            <button class="titlebar__grip" type="button" data-action="focus" aria-label="Focus the Cartridge window">
+              <span class="titlebar__index" aria-hidden="true">03</span>
+              <span class="titlebar__title" id="title-cartridge">Cartridge</span>
+            </button>
+            <div class="titlebar__controls">
+              <button class="winbtn" type="button" data-action="maximize" aria-label="Maximize the Cartridge window" title="Maximize">
+                <svg class="icon" aria-hidden="true"><use href="#i-max"/></svg>
+              </button>
+              <button class="winbtn" type="button" data-action="close" aria-label="Close the Cartridge window" title="Close">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="window__body cartridge">
+            <div class="cartridge__empty" id="cartridge-empty">
+              <p class="eyebrow">No cartridge</p>
+              <p class="cartridge__lead">Open a <span class="mono">.gb</span> file to see its mapper, memory sizes and header checks here.</p>
+              <button class="ghost" type="button" data-open-rom>[ Open ROM ]</button>
+            </div>
+
+            <div class="cartridge__loaded" id="cartridge-loaded" hidden>
+              <div class="cartridge__head">
+                <p class="eyebrow" id="cartridge-mapper">ROM only</p>
+                <h2 class="cartridge__title" id="cartridge-title">Cartridge</h2>
+              </div>
+
+              <dl class="cartridge__facts">
+                <div class="fact">
+                  <dt>ROM</dt>
+                  <dd id="cartridge-rom">—</dd>
+                </div>
+                <div class="fact">
+                  <dt>Save RAM</dt>
+                  <dd id="cartridge-ram">—</dd>
+                </div>
+                <div class="fact">
+                  <dt>Battery</dt>
+                  <dd id="cartridge-battery">—</dd>
+                </div>
+                <div class="fact">
+                  <dt>Video</dt>
+                  <dd id="cartridge-video">—</dd>
+                </div>
+              </dl>
+
+              <p class="notice" id="cartridge-verify">OK: Logo and checksums valid</p>
+              <p class="notice notice--warn" id="cartridge-warning" hidden></p>
+
+              <div class="cartridge__actions">
+                <button class="ghost" type="button" id="eject-cartridge">[ Eject ]</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 04 · SAVES -->
+      <article class="window" data-window="saves" aria-labelledby="title-saves" hidden>
+        <div class="window__inner">
+          <header class="titlebar">
+            <button class="titlebar__grip" type="button" data-action="focus" aria-label="Focus the Saves window">
+              <span class="titlebar__index" aria-hidden="true">04</span>
+              <span class="titlebar__title" id="title-saves">Saves</span>
+            </button>
+            <div class="titlebar__controls">
+              <button class="winbtn" type="button" data-action="maximize" aria-label="Maximize the Saves window" title="Maximize">
+                <svg class="icon" aria-hidden="true"><use href="#i-max"/></svg>
+              </button>
+              <button class="winbtn" type="button" data-action="close" aria-label="Close the Saves window" title="Close">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="window__body saves">
+            <div class="saves__head">
+              <p class="eyebrow">Save states · 4 slots</p>
+              <p class="eyebrow saves__quick" id="quick-hint" hidden>Quick slot 01</p>
+            </div>
+
+            <div class="saves__empty" id="saves-empty">
+              <p class="saves__empty-title">No game loaded.</p>
+              <p class="saves__empty-copy">Start a cartridge to save and restore snapshots here.</p>
+            </div>
+
+            <ol class="slot-grid" id="slot-grid" aria-label="Save state slots" hidden></ol>
+          </div>
+        </div>
+      </article>
+
+      <!-- 05 · SETTINGS (inverted tile) -->
+      <article class="window window--invert" data-window="settings" aria-labelledby="title-settings" hidden>
+        <div class="window__inner">
+          <header class="titlebar">
+            <button class="titlebar__grip" type="button" data-action="focus" aria-label="Focus the Settings window">
+              <span class="titlebar__index" aria-hidden="true">05</span>
+              <span class="titlebar__title" id="title-settings">Settings</span>
+            </button>
+            <div class="titlebar__controls">
+              <button class="winbtn" type="button" data-action="maximize" aria-label="Maximize the Settings window" title="Maximize">
+                <svg class="icon" aria-hidden="true"><use href="#i-max"/></svg>
+              </button>
+              <button class="winbtn" type="button" data-action="close" aria-label="Close the Settings window" title="Close">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="window__body">
+            <div class="settings">
+              <section class="settings__group" aria-labelledby="settings-palette-title">
+                <h2 class="eyebrow" id="settings-palette-title">Palette</h2>
+                <div class="palette-list" id="palette-list" role="group" aria-label="Game Boy palette"></div>
+              </section>
+
+              <section class="settings__group" aria-labelledby="settings-screen-title">
+                <h2 class="eyebrow" id="settings-screen-title">Screen and speed</h2>
+                <label class="check-row">
+                  <input type="checkbox" id="integer-scale">
+                  <span>Whole-number scaling</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="pause-on-blur">
+                  <span>Pause when focus is lost</span>
+                </label>
+                <label class="field-row">
+                  <span>Fast-forward speed</span>
+                  <span class="select-wrap">
+                    <select id="fast-speed" aria-label="Fast-forward speed">
+                      <option value="2">2×</option>
+                      <option value="4">4×</option>
+                      <option value="8">8×</option>
+                    </select>
+                  </span>
+                </label>
+              </section>
+
+              <section class="settings__group" aria-labelledby="settings-controls-title">
+                <h2 class="eyebrow" id="settings-controls-title">Controls</h2>
+                <p class="settings__note" id="controls-summary">Keyboard and gamepad</p>
+                <button class="ghost ghost--dark" type="button" id="open-controls">[ Change keys ]</button>
+              </section>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Empty desktop -->
+      <div class="empty" id="empty" hidden>
+        <div class="empty__panel">
+          <p class="eyebrow">Desktop empty</p>
+          <h2 class="empty__title">Every window is closed.</h2>
+          <p class="empty__copy">Bring them all back at once, or open a single window from the bar above.</p>
+          <button class="btn btn--primary" type="button" id="restore">Restore all windows</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Drop target veil -->
+  <div class="drop-veil" id="drop-veil" hidden aria-hidden="true">
+    <div class="drop-veil__panel">
+      <p class="eyebrow">Drop to load</p>
+      <p class="drop-veil__title">Release to open this ROM.</p>
+      <p class="drop-veil__copy">Your file is read in this browser and never uploaded.</p>
+    </div>
+  </div>
+
+  <!-- Controls dialog -->
+  <dialog class="dialog" id="controls-dialog" aria-labelledby="controls-title">
+    <div class="dialog__head">
+      <div>
+        <p class="eyebrow">Keyboard bindings</p>
+        <h2 class="dialog__title" id="controls-title">Controls</h2>
+      </div>
+      <button class="ghost" type="button" id="controls-close">[ Close ]</button>
+    </div>
+    <p class="dialog__copy">Click a key, then press the new one. If another action already uses that key, the two swap. Esc cancels a change. Gamepads work without setup.</p>
+    <div class="keys" id="keys"></div>
+    <footer class="dialog__foot">
+      <button class="ghost" type="button" id="reset-keys">[ Reset keys ]</button>
+      <button class="btn btn--primary btn--small" type="button" id="controls-done">Done</button>
+    </footer>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="sr-only" id="live" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript">MissingNo needs JavaScript and WebAssembly to run. Enable JavaScript and reload this page.</div>
+  </noscript>
+
+  <input type="file" id="rom-file" accept=".gb,.gbc,application/x-gameboy-rom,application/octet-stream" hidden>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
