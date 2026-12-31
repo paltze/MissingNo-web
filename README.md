@@ -27,11 +27,13 @@ The boundary between the page and the core is `wasm/missingno_wasm.c`. It expose
 
 ## Features
 
-- **Dynamic tiling desktop:** the Library (home) opens alone at startup. Opening another window splits the focused tile along its longer edge, closing a window hands its space back to its sibling, and focused windows determine where the next tile goes. There are no preset window positions. Drag the gutter between tiles to resize them, or double-click a gutter to split it evenly. `[ Replay intro ]` resets the desktop to the home window only, and **Restore all windows** rebuilds a full tiled layout. At `1260px` and below, open windows stack in a single scrollable column.
+- **Dynamic tiling desktop:** the Library (home) opens alone at startup. Opening another window splits the focused tile along its longer edge, closing a window hands its space back to its sibling, and focused windows determine where the next tile goes. There are no preset window positions. Drag the gutter between tiles to resize them, or double-click a gutter to split it evenly. **Restore all windows** rebuilds a full tiled layout. At `1260px` and below, open windows stack in a single scrollable column.
+- **Mobile layout:** on detected mobile devices the shell switches to a compact single-column layout.
+- **On-screen controls:** on detected mobile devices, a compact control deck sits directly inside the **Screen** window beneath the display, so the D-pad, A/B, Start, and Select buttons stay with the game instead of taking another window. Multi-touch is supported, controls are disabled until a ROM is loaded, and fullscreen keeps them visible.
 - **Open ROMs locally:** use the file picker (or `Ctrl+O` / `Cmd+O`), drop a `.gb` or `.gbc` file anywhere on the page, or press **Try test ROM** for an original built-in scrolling cartridge. Loading a ROM opens the Screen window beside the active tile.
 - **Cartridge inspection:** shows mapper, title, declared ROM and save RAM sizes, battery presence, video mode, header/logo/global-checksum verification, and a warning for Game Boy Color-only carts.
 - **Accurate frame pacing:** runs at 59.7275 fps (154 × 456 cycles at 4,194,304 Hz), with optional whole-number scaling.
-- **Controls:** keyboard and standard gamepads work without setup. The default gamepad layout uses the right face button for A, the bottom face button for B, shoulders/triggers for fast-forward, and Start/Select.
+- **Controls:** keyboard and standard gamepads work without setup, and detected mobile devices get on-screen buttons in the Screen window. The default gamepad layout uses the right face button for A, the bottom face button for B, shoulders/triggers for fast-forward, and Start/Select.
 - **Fast-forward:** hold the fast key or shoulder button for the selected 2×, 4×, or 8× speed, or latch it from the screen bar.
 - **Pause and overlays:** pause from the screen bar or with Escape/P. The overlay offers Resume, Quick save, and Quick load. Opening the controls dialog or losing window focus pauses playback (the latter can be disabled).
 - **Save states:** four slots per game with screenshots and timestamps, plus quick save/load (`F5` / `F8`).

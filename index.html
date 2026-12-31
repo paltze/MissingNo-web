@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="MissingNo is a Game Boy emulator that runs in your browser. Open a .gb file, play, and keep saves on this device. Nothing is uploaded.">
   <meta name="theme-color" content="#0e0e0e">
   <title>MissingNo — Game Boy emulator in your browser</title>
@@ -30,14 +30,13 @@
       </button>
 
       <nav class="nav" aria-label="Windows">
-        <button class="nav__item" type="button" data-open="library"><span class="nav__num">01</span>Library</button>
-        <button class="nav__item" type="button" data-open="screen"><span class="nav__num">02</span>Screen</button>
-        <button class="nav__item" type="button" data-open="cartridge"><span class="nav__num">03</span>Cartridge</button>
-        <button class="nav__item" type="button" data-open="saves"><span class="nav__num">04</span>Saves</button>
-        <button class="nav__item" type="button" data-open="settings"><span class="nav__num">05</span>Settings</button>
+        <button class="nav__item" type="button" data-open="library" aria-label="Library"><span class="nav__num">01</span><span class="nav__full">Library</span><span class="nav__short" aria-hidden="true">Games</span></button>
+        <button class="nav__item" type="button" data-open="screen" aria-label="Screen"><span class="nav__num">02</span><span class="nav__full">Screen</span><span class="nav__short" aria-hidden="true">Screen</span></button>
+        <button class="nav__item" type="button" data-open="cartridge" aria-label="Cartridge"><span class="nav__num">03</span><span class="nav__full">Cartridge</span><span class="nav__short" aria-hidden="true">Cart</span></button>
+        <button class="nav__item" type="button" data-open="saves" aria-label="Saves"><span class="nav__num">04</span><span class="nav__full">Saves</span><span class="nav__short" aria-hidden="true">Saves</span></button>
+        <button class="nav__item" type="button" data-open="settings" aria-label="Settings"><span class="nav__num">05</span><span class="nav__full">Settings</span><span class="nav__short" aria-hidden="true">Setup</span></button>
       </nav>
 
-      <button class="ghost topbar__replay" type="button" id="replay">[ Replay<span class="replay__long"> intro</span> ]</button>
       <button class="ghost topbar__action" type="button" id="topbar-open-rom" data-open-rom>[ Open ROM ]</button>
     </header>
 
@@ -117,30 +116,61 @@
           </header>
 
           <div class="window__body window__body--screen">
-            <div class="screen-viewport is-idle" id="screen-viewport">
-              <canvas class="screen__canvas" id="screen" width="160" height="144" aria-label="Game screen"></canvas>
+            <div class="screen-stage" id="screen-stage">
+              <div class="screen-viewport is-idle" id="screen-viewport">
+                <canvas class="screen__canvas" id="screen" width="160" height="144" aria-label="Game screen"></canvas>
 
-              <div class="screen-idle" id="screen-idle">
-                <div class="screen-idle__panel">
-                  <span class="chip">No cartridge</span>
-                  <p class="screen-idle__title">Nothing is running.</p>
-                  <p class="screen-idle__copy">Open a Game Boy ROM to start. The screen is 160 × 144 pixels and scales to fit this pane.</p>
-                  <button class="btn btn--primary btn--small" type="button" data-open-rom>
-                    Open ROM
+                <div class="screen-idle" id="screen-idle">
+                  <div class="screen-idle__panel">
+                    <span class="chip">No cartridge</span>
+                    <p class="screen-idle__title">Nothing is running.</p>
+                    <p class="screen-idle__copy">Open a Game Boy ROM to start. The screen is 160 × 144 pixels and scales to fit this pane.</p>
+                    <button class="btn btn--primary btn--small" type="button" data-open-rom>
+                      Open ROM
+                      <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="screen-paused" id="screen-paused" hidden>
+                  <div class="screen-paused__panel">
+                    <p class="eyebrow">Game paused</p>
+                    <p class="screen-paused__title" id="screen-paused-title">Paused</p>
+                    <p class="screen-paused__copy"><span class="desktop-only">Press P or Esc to resume.</span><span class="mobile-only">Tap Resume to continue.</span></p>
+                    <div class="screen-paused__actions">
+                      <button class="btn btn--primary btn--small" type="button" id="resume-game">Resume</button>
+                      <button class="btn btn--secondary btn--small" type="button" id="paused-save">Quick save</button>
+                      <button class="btn btn--secondary btn--small" type="button" id="paused-load">Quick load</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="touchdeck" id="touchdeck" role="group" aria-label="On-screen game controls" hidden>
+                <div class="dpad" role="group" aria-label="Direction pad">
+                  <button class="touchbtn touchbtn--dpad dpad__up" type="button" data-touch="up" aria-label="Up" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                  </button>
+                  <button class="touchbtn touchbtn--dpad dpad__left" type="button" data-touch="left" aria-label="Left" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                  </button>
+                  <span class="dpad__hub" aria-hidden="true"></span>
+                  <button class="touchbtn touchbtn--dpad dpad__right" type="button" data-touch="right" aria-label="Right" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                  </button>
+                  <button class="touchbtn touchbtn--dpad dpad__down" type="button" data-touch="down" aria-label="Down" disabled>
                     <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
                   </button>
                 </div>
-              </div>
 
-              <div class="screen-paused" id="screen-paused" hidden>
-                <div class="screen-paused__panel">
-                  <p class="eyebrow">Game paused</p>
-                  <p class="screen-paused__title" id="screen-paused-title">Paused</p>
-                  <p class="screen-paused__copy">Press P or Esc to resume.</p>
-                  <div class="screen-paused__actions">
-                    <button class="btn btn--primary btn--small" type="button" id="resume-game">Resume</button>
-                    <button class="btn btn--secondary btn--small" type="button" id="paused-save">Quick save</button>
-                    <button class="btn btn--secondary btn--small" type="button" id="paused-load">Quick load</button>
+                <div class="touchdeck__side">
+                  <div class="touchdeck__ab" role="group" aria-label="Action buttons">
+                    <button class="touchbtn touchbtn--action" type="button" data-touch="b" aria-label="B" disabled>B</button>
+                    <button class="touchbtn touchbtn--action" type="button" data-touch="a" aria-label="A" disabled>A</button>
+                  </div>
+
+                  <div class="touchdeck__system" role="group" aria-label="System buttons">
+                    <button class="touchbtn touchbtn--system" type="button" data-touch="select" aria-label="Select" disabled>Select</button>
+                    <button class="touchbtn touchbtn--system" type="button" data-touch="start" aria-label="Start" disabled>Start</button>
                   </div>
                 </div>
               </div>
@@ -344,7 +374,7 @@
       </div>
       <button class="ghost" type="button" id="controls-close">[ Close ]</button>
     </div>
-    <p class="dialog__copy">Click a key, then press the new one. If another action already uses that key, the two swap. Esc cancels a change. Gamepads work without setup.</p>
+    <p class="dialog__copy">Click a key, then press the new one. If another action already uses that key, the two swap. Esc cancels a change. Gamepads work without setup. On touch devices, the on-screen D-pad, A/B, Start, and Select buttons appear inside the Screen window.</p>
     <div class="keys" id="keys"></div>
     <footer class="dialog__foot">
       <button class="ghost" type="button" id="reset-keys">[ Reset keys ]</button>

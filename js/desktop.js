@@ -980,11 +980,6 @@ export function createDesktop() {
       return;
     }
 
-    if (event.target.closest('#replay')) {
-      runIntro();
-      return;
-    }
-
     if (event.target.closest('#restore')) {
       restoreAll();
       return;

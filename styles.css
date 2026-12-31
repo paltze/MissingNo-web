@@ -152,9 +152,23 @@ a {
 .game-card__open:focus-visible,
 .palette-option:focus-visible,
 .check-row input:focus-visible,
-.key-btn:focus-visible {
+.key-btn:focus-visible,
+.touchbtn:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: -3px;
+}
+
+.desktop-only {
+  display: inline;
+}
+.mobile-only {
+  display: none !important;
+}
+.is-mobile .desktop-only {
+  display: none !important;
+}
+.is-mobile .mobile-only {
+  display: inline !important;
 }
 
 /* Shell ------------------------------------------------------------------ */
@@ -323,6 +337,9 @@ body.is-resizing-row * {
   background: var(--c3);
   color: var(--c0);
 }
+.nav__short {
+  display: none;
+}
 
 .ghost {
   display: inline-flex;
@@ -382,7 +399,6 @@ body.is-resizing-row * {
   color: var(--c3);
 }
 
-.topbar__replay,
 .topbar__action {
   flex: 0 0 auto;
   height: 100%;
@@ -391,7 +407,6 @@ body.is-resizing-row * {
   background: var(--c0);
 }
 
-.topbar__replay:hover,
 .topbar__action:hover {
   background: var(--c2);
 }
@@ -981,6 +996,14 @@ body.is-resizing-row * {
   overflow: hidden;
 }
 
+.screen-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .screen-viewport {
   position: relative;
   flex: 1 1 auto;
@@ -1090,18 +1113,197 @@ body.is-resizing-row * {
   padding: 4px 8px;
 }
 
-.screen-viewport:fullscreen,
-.screen-viewport:-webkit-full-screen {
+/* 02 · Screen touch controls --------------------------------------------- */
+/* Shown by js/main.js only on detected mobile devices; lives with the game. */
+.touchdeck {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.dpad {
+  --dpad-size: clamp(44px, 12vw, 48px);
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, var(--dpad-size));
+  grid-template-rows: repeat(3, var(--dpad-size));
+  gap: 4px;
+}
+.dpad__up {
+  grid-area: 1 / 2;
+}
+.dpad__left {
+  grid-area: 2 / 1;
+}
+.dpad__hub {
+  grid-area: 2 / 2;
+  background: var(--c1);
+}
+.dpad__right {
+  grid-area: 2 / 3;
+}
+.dpad__down {
+  grid-area: 3 / 2;
+}
+.dpad .icon {
+  width: 16px;
+  height: 16px;
+}
+.dpad__up .icon {
+  transform: rotate(-90deg);
+}
+.dpad__left .icon {
+  transform: rotate(180deg);
+}
+.dpad__down .icon {
+  transform: rotate(90deg);
+}
+
+.touchdeck__side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: clamp(104px, 34vw, 148px);
+}
+.touchdeck__ab {
+  --ab-size: clamp(44px, 14vw, 56px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.touchbtn {
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--c2);
+  border-radius: 0;
+  background: var(--c0);
+  color: var(--c3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  .touchbtn:not([disabled]):hover {
+    background: var(--c2);
+    border-color: var(--c2);
+    color: var(--c0);
+  }
+}
+.touchbtn:not([disabled]).is-pressed,
+.touchbtn:not([disabled]):active {
+  background: var(--c3);
+  border-color: var(--c3);
+  color: var(--c0);
+}
+.touchbtn[disabled] {
+  background: var(--c1);
+  border-color: var(--c1);
+  color: var(--c2);
+  cursor: not-allowed;
+}
+
+.touchbtn--dpad {
+  width: 100%;
+  height: 100%;
+}
+.touchbtn--action {
+  width: var(--ab-size);
+  height: var(--ab-size);
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.touchdeck__system {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.touchbtn--system {
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+/* Keep the -webkit- selectors in their own rules: engines that do not know
+   them drop an entire selector list, which would also disable :fullscreen. */
+.screen-stage:fullscreen {
   width: 100vw;
   height: 100vh;
+  gap: 12px;
+  padding: 16px;
+  overflow: hidden;
+  background: var(--c0);
+}
+.screen-stage:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  gap: 12px;
+  padding: 16px;
+  overflow: hidden;
+  background: var(--c0);
+}
+.screen-stage:fullscreen .screen-viewport {
+  flex: 1 1 auto;
+  width: auto;
+  height: auto;
   aspect-ratio: auto;
   max-height: none;
   padding: 16px;
   background: var(--c0);
 }
-.screen-viewport:fullscreen .screen__canvas,
-.screen-viewport:-webkit-full-screen .screen__canvas {
+.screen-stage:-webkit-full-screen .screen-viewport {
+  flex: 1 1 auto;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  max-height: none;
+  padding: 16px;
+  background: var(--c0);
+}
+.screen-stage:fullscreen .screen__canvas {
   border-color: var(--c1);
+}
+.screen-stage:-webkit-full-screen .screen__canvas {
+  border-color: var(--c1);
+}
+
+/* On phones, lift the display and controls off the bottom edge into the thumb
+   zone; safe-area padding keeps both clear of notches and home indicators
+   where the browser reports them. */
+.is-mobile .screen-stage:fullscreen {
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left));
+}
+.is-mobile .screen-stage:-webkit-full-screen {
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left));
 }
 
 /* 03 · Cartridge --------------------------------------------------------- */
@@ -1825,10 +2027,6 @@ body.is-resizing-row * {
     margin-left: auto;
     padding: 0 16px;
   }
-  .topbar__replay {
-    height: 52px;
-    padding: 0 16px;
-  }
   .nav {
     order: 3;
     width: 100%;
@@ -1910,6 +2108,9 @@ body.is-resizing-row * {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .screen-stage {
+    flex: 0 0 auto;
+  }
   .screen-viewport {
     flex: none;
     width: 100%;
@@ -1970,11 +2171,13 @@ body.is-resizing-row * {
   .brand__role {
     display: none;
   }
-  .replay__long {
+  .nav__num {
     display: none;
   }
+}
+@media (max-width: 720px) {
   .game-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1988,20 +2191,29 @@ body.is-resizing-row * {
     gap: 8px;
     padding: 0 12px;
   }
-  .topbar__action,
-  .topbar__replay {
+  .topbar__action {
     height: 48px;
     padding: 0 12px;
   }
-  .nav__item {
-    height: 40px;
-    gap: 4px;
-    padding: 0 4px;
-    font-size: clamp(10px, 3vw, 12px);
-    letter-spacing: 0.02em;
+  .nav {
+    gap: 2px;
+    background: var(--c1);
   }
-  .nav__num {
+  .nav__item {
+    height: 44px;
+    min-height: 44px;
+    gap: 0;
+    padding: 0;
+    border-left: 0;
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+  .nav__num,
+  .nav__full {
     display: none;
+  }
+  .nav__short {
+    display: inline;
   }
   .window {
     scroll-margin-top: 100px;
@@ -2011,10 +2223,10 @@ body.is-resizing-row * {
   .window__body.cartridge,
   .window__body.saves,
   .window--invert .window__body {
-    padding: 20px;
+    padding: 16px;
   }
   .window__body--screen {
-    padding: 12px 16px 16px;
+    padding: 12px 12px 16px;
   }
   .library__title {
     font-size: clamp(32px, 10vw, 44px);
@@ -2078,6 +2290,174 @@ body.is-resizing-row * {
   .toast {
     bottom: 16px;
   }
+}
+
+/* Mobile layout ---------------------------------------------------------- */
+/* Applied by js/mobile.js when a touch-first mobile device is detected.     */
+.is-mobile .app {
+  padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+
+.is-mobile .brand,
+.is-mobile .topbar__action {
+  height: 52px;
+  padding: 0 12px;
+}
+
+.is-mobile .nav {
+  gap: 2px;
+  background: var(--c1);
+}
+.is-mobile .nav__item {
+  height: 44px;
+  min-height: 44px;
+  gap: 0;
+  padding: 0;
+  border-left: 0;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+}
+.is-mobile .nav__num,
+.is-mobile .nav__full {
+  display: none;
+}
+.is-mobile .nav__short {
+  display: inline;
+}
+
+.is-mobile .window {
+  scroll-margin-top: 112px;
+}
+.is-mobile .titlebar {
+  flex: 0 0 48px;
+  height: 48px;
+}
+.is-mobile .titlebar__grip {
+  min-height: 48px;
+  padding: 0 12px;
+}
+.is-mobile .winbtn {
+  width: 48px;
+  flex: 0 0 48px;
+}
+
+.is-mobile .window__body,
+.is-mobile .window__body.library,
+.is-mobile .window__body.cartridge,
+.is-mobile .window__body.saves,
+.is-mobile .window--invert .window__body {
+  padding: 16px;
+}
+.is-mobile .window__body--screen {
+  padding: 12px 12px 16px;
+}
+
+.is-mobile .ghost {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.is-mobile .cartridge__empty .ghost,
+.is-mobile .cartridge__actions .ghost,
+.is-mobile .settings__group .ghost--dark,
+.is-mobile .dialog__head .ghost,
+.is-mobile .dialog__foot .ghost {
+  margin-left: 0;
+  margin-right: 0;
+}
+.is-mobile .slot__actions .ghost {
+  min-height: 44px;
+  padding: 8px 0;
+}
+.is-mobile .screen-bar__controls .ghost {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+
+.is-mobile .btn {
+  min-height: 48px;
+}
+.is-mobile .library__actions .btn,
+.is-mobile .screen-paused__actions .btn {
+  flex: 1 1 auto;
+}
+
+.is-mobile .library__title {
+  font-size: clamp(32px, 10vw, 44px);
+}
+.is-mobile .library__lead,
+.is-mobile .library-empty__copy,
+.is-mobile .screen-idle__copy,
+.is-mobile .screen-paused__copy,
+.is-mobile .cartridge__lead,
+.is-mobile .saves__empty-copy,
+.is-mobile .empty__copy,
+.is-mobile .dialog__copy {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.is-mobile .game-grid,
+.is-mobile .slot-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.is-mobile .game-card__foot {
+  min-height: 52px;
+  padding: 4px 4px 4px 12px;
+}
+
+.is-mobile .screen-viewport {
+  padding: 8px;
+}
+.is-mobile .screen-idle,
+.is-mobile .screen-paused {
+  padding: 16px;
+}
+.is-mobile .screen-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.is-mobile .screen-bar__now {
+  width: 100%;
+}
+.is-mobile .screen-bar__controls {
+  width: 100%;
+  margin-left: 0;
+  gap: 8px;
+}
+
+.is-mobile .check-row,
+.is-mobile .field-row {
+  min-height: 44px;
+  font-size: 15px;
+}
+.is-mobile .check-row input {
+  flex-basis: 20px;
+  width: 20px;
+  height: 20px;
+}
+.is-mobile .select-wrap select {
+  min-height: 44px;
+  padding: 8px 32px 8px 12px;
+  font-size: 16px;
+}
+.is-mobile .palette-option {
+  min-height: 48px;
+  padding: 8px;
+  font-size: 15px;
+}
+
+.is-mobile .dialog {
+  width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+}
+.is-mobile .empty__panel {
+  padding: 24px;
+}
+.is-mobile .toast {
+  bottom: 16px;
 }
 
 /* Reduced motion --------------------------------------------------------- */

@@ -34,6 +34,7 @@ import {
 } from './storage.js';
 import { drawShades, drawPacked, packPicture, setColors } from './picture.js';
 import { makeTestRom } from './test-rom.js';
+import { isMobile, onMobileChange } from './mobile.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,10 +50,13 @@ const SLOT_COUNT = 4;
 
 const screenCanvas = $('screen');
 const screenContext = screenCanvas.getContext('2d');
+const screenStage = $('screen-stage');
 const screenViewport = $('screen-viewport');
 const screenIdle = $('screen-idle');
 const screenPaused = $('screen-paused');
 const screenPausedTitle = $('screen-paused-title');
+const touchdeck = $('touchdeck');
+const touchButtons = Array.from(document.querySelectorAll('[data-touch]'));
 
 const engineStatus = $('engine-status');
 const engineStatusText = $('engine-status-text');
@@ -126,6 +130,8 @@ let hasFrame = false;
 const heldKeys = new Set();
 let padBits = 0;
 let padFast = false;
+let touchBits = 0;
+const touchPointers = new Map();
 let currentBits = 0;
 let tappedBits = 0;
 
@@ -705,6 +711,19 @@ function renderSlotsDom() {
   quickHint.hidden = false;
 }
 
+function syncTouchUi() {
+  const show = isMobile();
+  const has = Boolean(session);
+  touchdeck.hidden = !show;
+  touchButtons.forEach((button) => {
+    button.disabled = !has;
+  });
+  if ((!show || !has) && (touchBits || touchPointers.size)) {
+    clearTouch();
+    refreshBits();
+  }
+}
+
 function syncFullscreenUi() {
   const full = Boolean(document.fullscreenElement);
   const has = Boolean(session);
@@ -745,6 +764,7 @@ function updateSessionUi() {
     quickHint.hidden = true;
   }
 
+  syncTouchUi();
   syncPausedUi();
   syncFullscreenUi();
 }
@@ -817,7 +837,7 @@ function setPausedByUser(value) {
 }
 
 function refreshBits() {
-  let next = padBits;
+  let next = padBits | touchBits;
   for (const action of ACTIONS) {
     if (action.bit !== undefined && heldKeys.has(settings.keys[action.id])) {
       next |= 1 << action.bit;
@@ -830,6 +850,110 @@ function refreshBits() {
   syncPlayStatus();
 }
 
+function clearTouch() {
+  touchPointers.clear();
+  touchBits = 0;
+  touchButtons.forEach((button) => button.classList.remove('is-pressed'));
+}
+
+function touchBitFor(actionId) {
+  const action = ACTIONS.find((item) => item.id === actionId);
+  return action && action.bit !== undefined ? 1 << action.bit : 0;
+}
+
+function updateTouchBits() {
+  let next = 0;
+  touchPointers.forEach((actionId) => {
+    next |= touchBitFor(actionId);
+  });
+  touchBits = next;
+  refreshBits();
+}
+
+function pressTouchPointer(key, actionId, button) {
+  if (touchPointers.has(key)) return;
+  touchPointers.set(key, actionId);
+  button.classList.add('is-pressed');
+  updateTouchBits();
+}
+
+function releaseTouchPointer(key) {
+  const actionId = touchPointers.get(key);
+  if (actionId === undefined) return;
+  touchPointers.delete(key);
+  const stillDown = Array.from(touchPointers.values()).includes(actionId);
+  if (!stillDown) {
+    touchButtons.forEach((button) => {
+      if (button.dataset.touch === actionId) button.classList.remove('is-pressed');
+    });
+  }
+  updateTouchBits();
+}
+
+function bindTouchControls() {
+  touchButtons.forEach((button) => {
+    const actionId = button.dataset.touch;
+
+    // Touch Events for fingers: they deliver every active touch separately and
+    // avoid pointer-capture quirks that can drop a second finger on mobile.
+    button.addEventListener(
+      'touchstart',
+      (event) => {
+        if (button.disabled || !session || isPaused()) return;
+        event.preventDefault();
+        for (const touch of event.changedTouches || []) {
+          pressTouchPointer(`touch:${touch.identifier}`, actionId, button);
+        }
+      },
+      { passive: false }
+    );
+    button.addEventListener(
+      'touchmove',
+      (event) => {
+        if (touchPointers.size) event.preventDefault();
+      },
+      { passive: false }
+    );
+
+    // Pointer Events cover mouse and pen input; touches are handled above.
+    button.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch') return;
+      if (button.disabled) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (!session) return;
+      event.preventDefault();
+      if (isPaused()) return;
+      const key = `pointer:${event.pointerId}`;
+      pressTouchPointer(key, actionId, button);
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch {
+        /* pointer capture may be unavailable */
+      }
+    });
+    button.addEventListener('lostpointercapture', (event) => {
+      if (event.pointerType === 'touch') return;
+      releaseTouchPointer(`pointer:${event.pointerId}`);
+    });
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+  });
+
+  const releasePointer = (event) => {
+    if (event.pointerType === 'touch') return;
+    releaseTouchPointer(`pointer:${event.pointerId}`);
+  };
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
+
+  const releaseTouches = (event) => {
+    for (const touch of event.changedTouches || []) {
+      releaseTouchPointer(`touch:${touch.identifier}`);
+    }
+  };
+  window.addEventListener('touchend', releaseTouches, { passive: true });
+  window.addEventListener('touchcancel', releaseTouches, { passive: true });
+}
+
 function releaseAll() {
   heldKeys.clear();
   padBits = 0;
@@ -837,6 +961,7 @@ function releaseAll() {
   fastLatch = false;
   currentBits = 0;
   tappedBits = 0;
+  clearTouch();
   syncFastUi();
   syncPlayStatus();
 }
@@ -1080,6 +1205,7 @@ async function openRomBytes(bytes, requestedName) {
     padFast = false;
     currentBits = 0;
     tappedBits = 0;
+    clearTouch();
     nextFrameTime = 0;
 
     captureFrame();
@@ -1200,9 +1326,9 @@ async function toggleFullscreen() {
       await document.exitFullscreen();
     } else {
       const request =
-        screenViewport.requestFullscreen || screenViewport.webkitRequestFullscreen;
+        screenStage.requestFullscreen || screenStage.webkitRequestFullscreen;
       if (!request) throw new Error('Fullscreen is not supported.');
-      await request.call(screenViewport);
+      await request.call(screenStage);
     }
   } catch {
     showToast('Fullscreen is not available in this browser.');
@@ -1352,6 +1478,11 @@ function bindUi() {
 
   window.addEventListener('keydown', onKeyDown, { capture: true });
   window.addEventListener('keyup', onKeyUp, { capture: true });
+  bindTouchControls();
+  onMobileChange(() => {
+    syncTouchUi();
+    scheduleFit();
+  });
 
   window.addEventListener('blur', () => {
     blurred = true;
@@ -1528,6 +1659,7 @@ function onKeyUp(event) {
 renderPalettes();
 applyPalette();
 syncSettingsControls();
+syncTouchUi();
 bindUi();
 desktop.boot();
 startLoop();
